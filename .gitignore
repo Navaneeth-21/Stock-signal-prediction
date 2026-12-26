@@ -1,0 +1,16 @@
+# Made or downloaded by the scripts. "python run_dashboard.py" creates all of it again.
+data/processed/*
+data/signals/*
+data/market/*
+data/morning/*
+results/*
+!.gitkeep
+
+# Python
+__pycache__/
+.venv/
+venv/
+
+# Passwords, keys and personal settings
+.env
+.claude/settings.local.json
