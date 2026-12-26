@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>NIFTY 50 morning forecast</title>
+<style>
+:root {
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11, 11, 11, .10);
+  --blue: #257de0; --orange: #f47230; --red: #ec4647; --context: #8f8f8f;
+  --wash: rgba(37, 125, 224, .08); --notice: rgba(251, 179, 21, .16); --notice-mark: #fbb315;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, .10);
+    --blue: #338ced; --orange: #e76624; --red: #eb6263; --context: #858585;
+    --wash: rgba(51, 140, 237, .13); --notice: rgba(251, 179, 21, .13); --notice-mark: #fbb315;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 48px 24px 64px; }
+h1, h2, h3, p, ul, table, figure, fieldset { margin: 0; padding: 0; border: 0; }
+h1 { font-size: 30px; line-height: 1.2; font-weight: 650; text-wrap: balance; }
+h2 { font-size: 23px; line-height: 1.3; font-weight: 650; text-wrap: balance; }
+h3 { font-size: 16px; font-weight: 650; }
+p { text-wrap: pretty; }
+.quiet { color: var(--ink-2); }
+.small { font-size: 14px; }
+section { margin-top: 72px; }
+section > p, header > p { max-width: 68ch; margin-top: 8px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-top: 24px; }
+.card > h3 + p { margin-top: 2px; }
+
+/* Next session */
+.next { margin-top: 32px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px 56px; padding: 32px; }
+.verdict { display: flex; align-items: baseline; gap: 14px; margin-top: 20px; }
+.verdict strong { font-size: 72px; line-height: 1; font-weight: 650; letter-spacing: -.02em; }
+.verdict span { font-size: 30px; font-weight: 650; }
+.scale { position: relative; height: 8px; border-radius: 4px; background: var(--grid); margin: 24px 0 6px; }
+.scale i { position: absolute; top: 0; height: 8px; }
+.scale b { position: absolute; top: -4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); }
+.scale::after { content: ""; position: absolute; left: 50%; top: -5px; width: 1px; height: 18px; background: var(--ink-2); }
+.ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); }
+.notice { margin-top: 20px; padding: 12px 14px 12px 44px; border-radius: 8px; background: var(--notice); position: relative; font-size: 15px; }
+.notice::before { content: "!"; position: absolute; left: 14px; top: 13px; width: 20px; height: 20px; border-radius: 50%; background: var(--notice-mark); color: #0b0b0b; font-weight: 700; font-size: 14px; line-height: 20px; text-align: center; }
+.moves h4 { margin: 16px 0 4px; font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.move { display: grid; grid-template-columns: 1fr 112px 76px; gap: 12px; align-items: center; padding: 3px 0; }
+.move > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.half { position: relative; height: 12px; }
+.half::before { content: ""; position: absolute; left: 50%; top: -5px; bottom: -5px; width: 1px; background: var(--axis); }
+.half i { position: absolute; top: 0; height: 12px; }
+.half .above { left: 50%; background: var(--blue); border-radius: 0 4px 4px 0; }
+.half .below { right: 50%; background: var(--red); border-radius: 4px 0 0 4px; }
+
+/* Numbers in a row */
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px 40px; margin-top: 28px; }
+.figures strong { display: block; font-size: 40px; line-height: 1.15; font-weight: 650; letter-spacing: -.01em; }
+.figures p + p { margin-top: 4px; }
+
+/* Tables */
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th { font-weight: 400; font-size: 13px; color: var(--ink-2); text-align: left; vertical-align: bottom; }
+th, td { padding: 9px 16px 9px 0; border-bottom: 1px solid var(--grid); }
+tr:last-child td { border-bottom: 0; }
+th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th:last-child, td:last-child { padding-right: 0; }
+td small { display: block; font-size: 13px; color: var(--ink-2); }
+.wrong { color: var(--ink-2); }
+.tick { display: inline-block; width: 18px; font-weight: 700; color: var(--blue); }
+.wrong .tick { color: var(--ink-2); font-weight: 400; }
+.nowrap { white-space: nowrap; }
+.result { padding-left: 40px; }
+button.more { margin-top: 12px; }
+button.more, summary { font: inherit; font-size: 14px; color: var(--ink-2); background: none; border: 0; padding: 6px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--axis); }
+button.more:hover, summary:hover { color: var(--ink); }
+details { margin-top: 12px; }
+details table { font-size: 14px; }
+
+/* Charts */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0 8px; font-size: 14px; color: var(--ink-2); }
+.legend i { display: inline-block; margin-right: 8px; vertical-align: middle; }
+.legend .dot { width: 10px; height: 10px; border-radius: 50%; }
+.legend .bar { width: 12px; height: 12px; border-radius: 3px; }
+.legend .line { width: 18px; height: 3px; border-radius: 2px; }
+svg { display: block; overflow: visible; }
+svg text { pointer-events: none; font-size: 12.5px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+svg text.value { fill: var(--ink); font-weight: 650; }
+svg .grid { stroke: var(--grid); }
+svg .ring { stroke: var(--surface); stroke-width: 2; }
+.mark { outline: none; }
+.mark:hover .lift, .mark:focus-visible .lift { filter: brightness(1.12); }
+.mark:focus-visible .hit { stroke: var(--ink-2); }
+.tip { position: fixed; left: 0; top: 0; z-index: 1; pointer-events: none; max-width: 280px; padding: 10px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 24px rgba(0, 0, 0, .16); font-size: 14px; line-height: 1.45; }
+.tip[hidden] { display: none; }
+.tip p { font-size: 13px; color: var(--ink-2); }
+.tip div { display: flex; align-items: center; gap: 8px; }
+.tip i { width: 14px; height: 3px; border-radius: 2px; flex: none; }
+.tip span { color: var(--ink-2); }
+
+/* Choices above the trading results */
+.choices { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 24px; }
+.choices fieldset { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.choices legend { float: left; font-size: 14px; color: var(--ink-2); padding: 0; }
+.choices .group { display: flex; border: 1px solid var(--axis); border-radius: 8px; overflow: hidden; }
+.choices label { position: relative; padding: 6px 14px; font-size: 14px; cursor: pointer; }
+.choices label + label { border-left: 1px solid var(--axis); }
+.choices input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choices label:has(:checked) { background: var(--ink); color: var(--page); }
+.choices label:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: -3px; }
+
+/* All models */
+.model { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 72px 104px; gap: 4px 20px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+.model:last-child { border-bottom: 0; }
+.model.head { padding: 0 0 6px; font-size: 13px; color: var(--ink-2); }
+.model small { display: block; font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.model .half i { background: var(--context); }
+.model .half i.better { background: var(--blue); }
+.model .half i.worse { background: var(--red); }
+.model .points { text-align: right; font-variant-numeric: tabular-nums; }
+.model.best .name, .model.best .points, .model.best .verdict-word { font-weight: 650; }
+
+ul.plain { margin-top: 12px; padding-left: 20px; max-width: 72ch; }
+ul.plain li + li { margin-top: 8px; }
+footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--grid); font-size: 14px; color: var(--ink-2); }
+
+@media (max-width: 760px) {
+  main { padding: 28px 16px 48px; }
+  section { margin-top: 56px; }
+  .next { grid-template-columns: 1fr; padding: 20px; }
+  .card { padding: 18px 16px; }
+  th, td { padding-right: 10px; }
+  .result { padding-left: 6px; }
+  .weekday { display: none; }
+  table { font-size: 14px; }
+  details table { font-size: 13px; }
+  th.n { white-space: normal; }
+  .move { grid-template-columns: 1fr 96px 72px; }
+  .model { grid-template-columns: 1fr 72px 92px; gap: 4px 14px; }
+  .model .name { grid-column: 1 / -1; }
+  .model.head .name { display: none; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>NIFTY 50 morning forecast</h1>
+    <p>Will the index close above or below its previous close? The forecast uses only what is known at 09:00 India time, just before the market opens.</p>
+    <p class="quiet small" id="updated"></p>
+  </header>
+
+  <div class="card next">
+    <div>
+      <h2 id="session"></h2>
+      <p class="verdict"><strong id="sure"></strong><span id="direction"></span></p>
+      <p id="meaning"></p>
+      <div aria-hidden="true">
+        <div class="scale" id="scale"></div>
+        <div class="ends"><span>Down</span><span>50:50</span><span>Up</span></div>
+      </div>
+      <p id="strength" style="margin-top: 16px"></p>
+      <p class="notice" id="early" hidden></p>
+    </div>
+    <div class="moves">
+      <h3>What moved since India closed</h3>
+      <div id="moves"></div>
+    </div>
+  </div>
+
+  <section>
+    <h2 id="recent-title"></h2>
+    <p class="quiet">Worked out afterwards, using only what was known at 09:00 on each day.</p>
+    <div class="card scroll">
+      <table>
+        <thead><tr><th>Day</th><th>Forecast</th><th class="n">How sure</th><th class="n">NIFTY that day</th><th class="result">Result</th></tr></thead>
+        <tbody id="recent"></tbody>
+      </table>
+      <button class="more" id="more" type="button">Show the last 60 sessions</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>How often is it right?</h2>
+    <p id="yardstick"></p>
+    <div class="figures" id="accuracy"></div>
+
+    <figure class="card">
+      <h3>Year by year</h3>
+      <p class="quiet small">Share of days on which the forecast was right.</p>
+      <div class="legend"><span><i class="dot" style="background: var(--blue)"></i>Morning forecast</span><span><i class="dot" style="background: var(--context)"></i>Always guessing “up”</span></div>
+      <div id="years"></div>
+      <details><summary>Show the numbers</summary><div class="scroll" id="years-table"></div></details>
+    </figure>
+
+    <figure class="card">
+      <h3>When it is more sure, is it right more often?</h3>
+      <p class="quiet small" id="certainty-answer"></p>
+      <div class="legend"><span><i class="bar" style="background: var(--blue)"></i>Since 2024, days it had never seen</span><span><i class="bar" style="background: var(--context)"></i>2012–2023, used to build it</span></div>
+      <div id="certainty"></div>
+      <details><summary>Show the numbers</summary><div class="scroll" id="certainty-table"></div></details>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Would trading it have made money?</h2>
+    <p id="answer"></p>
+    <div class="choices">
+      <fieldset><legend>Years</legend><div class="group" id="choose-period"></div></fieldset>
+      <fieldset><legend>Cost of a trade</legend><div class="group" id="choose-cost"></div></fieldset>
+    </div>
+    <div class="figures" id="open"></div>
+    <figure class="card">
+      <h3>What ₹100 would have become</h3>
+      <div class="legend" id="growth-legend"></div>
+      <div id="growth"></div>
+      <div class="scroll" id="growth-table" style="margin-top: 20px"></div>
+    </figure>
+  </section>
+
+  <section>
+    <h2>How do all the models compare?</h2>
+    <p>How many more (or fewer) days out of 100 each one got right than always guessing “up” on the same days, in 2024 and 2025.</p>
+    <figure class="card">
+      <div id="models"></div>
+      <details><summary>Show the numbers</summary><div class="scroll" id="models-table"></div></details>
+    </figure>
+    <figure class="card">
+      <h3>Trading the signal days, 2024 and 2025</h3>
+      <p class="quiet small">The ideas from scripts 16 to 21, measured correctly by script 22. Signal days are big moves in a calm uptrend. A trade costs 0.15%, except in the first row.</p>
+      <div class="scroll" id="signal-table" style="margin-top: 12px"></div>
+    </figure>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <ul class="plain">
+      <li>US and Asian markets trade while India is closed. The forecast looks at how far they moved, and at NIFTY’s own last few days.</li>
+      <li>A logistic regression and a random forest each give a chance that NIFTY closes higher. The forecast is their average.</li>
+      <li>Every year is forecast by models that learned only from the years before it. The model was designed on 2012–2023, so 2024 and later show how it does on new days.</li>
+    </ul>
+  </section>
+
+  <footer>A study project, not investment advice. To update this page, run <code>python run_dashboard.py</code> between 08:00 and 09:00 India time.</footer>
+</main>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const $ = id => document.getElementById(id);
+
+// ---------- text and numbers ----------
+const percent = (x, digits = 1) => `${(x * 100).toFixed(digits)}%`;
+function signed(x, digits = 1, unit = '%') {
+  const text = Math.abs(x * 100).toFixed(digits);
+  return (Number(text) === 0 ? '' : x < 0 ? '−' : '+') + text + unit;
+}
+const tidy = text => text.replace('-', '−');                       // "-9.4%" from the scripts
+const whole = x => Number(x).toLocaleString('en-IN');
+const day = text => { const [y, m, d] = text.split('-').map(Number); return new Date(y, m - 1, d); };
+const LONG = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+const written = (text, options = LONG) => day(text).toLocaleDateString('en-GB', options).replace(',', '');
+
+// ---------- building the page ----------
+function build(node, attributes, children) {
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  node.append(...children);
+  return node;
+}
+const h = (tag, attributes = {}, ...children) => build(document.createElement(tag), attributes, children);
+const s = (tag, attributes = {}, ...children) => build(document.createElementNS('http://www.w3.org/2000/svg', tag), attributes, children);
+
+function table(columns, rows) {   // a column is [title, is it a number?]
+  return h('table', {},
+    h('thead', {}, h('tr', {}, ...columns.map(([title, n]) => h('th', n ? { class: 'n' } : {}, title)))),
+    h('tbody', {}, ...rows.map(row => h('tr', {}, ...row.map((cell, i) =>
+      h('td', columns[i][1] ? { class: 'n' } : {}, ...[cell].flat()))))));
+}
+
+const tip = document.body.appendChild(h('div', { class: 'tip', hidden: '' }));
+const hideTip = () => { tip.hidden = true; };
+function showTip(x, y, title, rows) {
+  tip.replaceChildren(h('p', {}, title), ...rows.map(([value, label, colour]) =>
+    h('div', {}, h('i', { style: `background: ${colour}` }), h('strong', {}, value), h('span', {}, label))));
+  tip.hidden = false;
+  const box = tip.getBoundingClientRect();
+  const left = Math.min(Math.max(8, x - box.width / 2), innerWidth - box.width - 8);
+  const top = y - box.height - 14 < 8 ? y + 18 : y - box.height - 14;
+  tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+}
+function explain(node, title, rows) {   // the same details on hover and on keyboard focus
+  build(node, { tabindex: 0, role: 'img', 'aria-label': `${title}: ${rows.map(([value, label]) => `${value} ${label}`).join(', ')}` }, []);
+  const open = () => {
+    const box = (node.querySelector('.anchor') ?? node).getBoundingClientRect();
+    showTip(box.left + box.width / 2, box.top, title, rows);
+  };
+  node.addEventListener('pointermove', open);
+  node.addEventListener('focus', open);
+  node.addEventListener('pointerleave', hideTip);
+  node.addEventListener('blur', hideTip);
+  return node;
+}
+function chart(id, draw) {   // draws again whenever the available width changes
+  const box = $(id);
+  let width = 0;
+  const render = () => { hideTip(); if (width) box.replaceChildren(draw(width)); };
+  new ResizeObserver(() => { if (box.clientWidth !== width) { width = box.clientWidth; render(); } }).observe(box);
+  return render;
+}
+addEventListener('scroll', hideTip, { passive: true });
+
+// ---------- the next session ----------
+const next = D.next, up = next.chance_up > 0.5, sure = Math.max(next.chance_up, 1 - next.chance_up);
+$('updated').textContent = `Updated ${written(D.updated.slice(0, 10))} at ${D.updated.slice(11)}`;
+$('session').textContent = written(next.session);
+$('sure').textContent = percent(sure, 0);
+$('direction').textContent = up ? '▲ Up' : '▼ Down';
+$('meaning').textContent = `Chance of closing ${up ? 'above' : 'below'} the previous close, from ${written(next.previous_session, { weekday: 'long', day: 'numeric', month: 'long' })}.`;
+$('scale').append(
+  h('i', { style: `background: var(${up ? '--blue' : '--red'}); ${up ? 'left' : 'right'}: 50%; width: ${(sure - .5) * 100}%` }),
+  h('b', { style: `background: var(${up ? '--blue' : '--red'}); left: ${next.chance_up * 100}%` }));
+
+const signal = sure < .55 ? 'This is close to a coin flip.' : sure < .6 ? 'This is a weak signal.' : sure < .7 ? 'This is a fairly clear signal.' : 'This is a clear signal.';
+if (next.early) {
+  $('early').hidden = false;
+  $('early').textContent = 'Early forecast, less reliable. This morning’s opening prices in Asia aren’t in yet. Update it between 08:00 and 09:00 India time on the day.';
+  $('strength').textContent = signal;
+} else {
+  $('strength').textContent = `${signal} Past forecasts this sure were right ${percent(next.similar_right, 0)} of the time.`
+    + (next.missing.length ? ` No opening price from ${next.missing.join(' or ')} today, probably because of a holiday.` : '');
+}
+
+const MARKETS = {
+  'United States': { sp500: 'S&P 500', nasdaq: 'Nasdaq' },
+  'Indian companies in New York': { icici_us: 'ICICI Bank', hdfc_us: 'HDFC Bank', infosys_us: 'Infosys' },
+  'Asia': { nikkei: 'Japan', kospi: 'Korea', hangseng: 'Hong Kong' },
+};
+const largest = Math.max(.01, ...Object.values(D.moves).map(Math.abs));
+for (const [group, markets] of Object.entries(MARKETS)) {
+  $('moves').append(h('h4', {}, group));
+  for (const [key, name] of Object.entries(markets)) {
+    const move = D.moves[key], known = move !== undefined;
+    $('moves').append(h('div', { class: 'move' }, h('span', {}, name),
+      h('div', known ? { class: 'half' } : {}, ...(known ? [h('i', { class: move < 0 ? 'below' : 'above', style: `width: ${Math.abs(move) / largest * 50}%` })] : [])),
+      h('span', known ? {} : { class: 'quiet small nowrap' }, known ? signed(move, 2) : next.early ? 'not in yet' : 'closed')));
+  }
+}
+
+// ---------- the last sessions ----------
+const hits = n => D.recent.slice(0, n).filter(r => r.right).length;
+$('recent-title').textContent = `Right on ${hits(10)} of the last 10 sessions, and ${hits(60)} of the last 60`;
+function showRecent(n) {
+  $('recent').replaceChildren(...D.recent.slice(0, n).map(r => h('tr', r.right ? {} : { class: 'wrong' },
+    h('td', { class: 'nowrap' }, h('span', { class: 'weekday' }, written(r.date, { weekday: 'short' }) + ' '), written(r.date, { day: 'numeric', month: 'short' })),
+    h('td', { class: 'nowrap' }, r.up ? '▲ Up' : '▼ Down'),
+    h('td', { class: 'n' }, percent(r.sure, 0)),
+    h('td', { class: 'n' }, signed(r.nifty, 2)),
+    h('td', { class: 'nowrap result' }, h('span', { class: 'tick' }, r.right ? '✓' : '✕'), r.right ? 'Right' : 'Wrong'))));
+}
+showRecent(10);
+$('more').addEventListener('click', () => { showRecent(60); $('more').remove(); });
+
+// ---------- accuracy ----------
+$('yardstick').textContent = `NIFTY closes higher on a little more than half of all days, so always guessing “up” already gets ${percent(D.new.always_up)} right since 2024. That is the number to beat.`;
+const points = x => `${signed(x, 1, '')} points`;
+$('accuracy').append(...[
+  [D.new.right, `right since 2024, on ${whole(D.new.days)} days it had never seen`, `${points(D.new.difference)} against always guessing “up”`],
+  [D.built.right, 'right in 2012–2023, the years used to build it', `${points(D.built.difference)} against always guessing “up”`],
+  [D.very_sure.right, 'right when it was at least 70% sure, since 2024', `${whole(D.very_sure.days)} of ${whole(D.new.days)} days`],
+].map(([value, label, note]) => h('div', {}, h('strong', {}, percent(value)), h('p', {}, label), h('p', { class: 'quiet small' }, note))));
+
+function frame(width, height, margin, label, low, high, step, format) {
+  const y = v => margin.top + (high - v) / (high - low) * (height - margin.top - margin.bottom);
+  const svg = s('svg', { width, height, role: 'group', 'aria-label': label });
+  for (let i = 0; low + i * step <= high + step / 1000; i++) {
+    const v = low + i * step;
+    svg.append(s('line', { x1: margin.left, x2: width - margin.right, y1: y(v), y2: y(v), class: 'grid' }),
+      s('text', { x: margin.left - 8, y: y(v) + 4, 'text-anchor': 'end' }, format(v)));
+  }
+  return { svg, y };
+}
+
+chart('years', width => {
+  const rows = D.years, height = 310, margin = { top: 40, right: 4, bottom: 26, left: 40 };
+  const all = rows.flatMap(r => [r.right, r.always_up]);
+  const low = Math.min(.4, Math.floor(Math.min(...all) * 10) / 10), high = Math.max(.8, Math.ceil(Math.max(...all) * 10) / 10);
+  const { svg, y } = frame(width, height, margin, 'Accuracy year by year', low, high, .1, v => percent(v, 0));
+  const band = (width - margin.left - margin.right) / rows.length, first = rows.findIndex(r => r.new);
+  const inside = height - margin.top - margin.bottom;
+  svg.prepend(s('rect', { x: margin.left + band * first, y: margin.top - 8, width: band * (rows.length - first), height: inside + 8, rx: 6, fill: 'var(--wash)' }));
+  svg.append(s('text', { x: width - margin.right, y: margin.top - 18, 'text-anchor': 'end' }, 'Days it had never seen'));
+  rows.forEach((r, i) => {
+    const x = margin.left + band * (i + .5);
+    svg.append(explain(s('g', { class: 'mark' },
+      s('rect', { x: x - band / 2 + 1, y: margin.top - 6, width: band - 2, height: inside + 4, rx: 5, fill: 'transparent', class: 'hit' }),
+      s('line', { x1: x, x2: x, y1: y(r.always_up), y2: y(r.right), stroke: 'var(--blue)', 'stroke-width': 2, opacity: .35 }),
+      s('circle', { cx: x, cy: y(r.always_up), r: 5, fill: 'var(--context)', class: 'ring lift' }),
+      s('circle', { cx: x, cy: y(r.right), r: 6, fill: 'var(--blue)', class: 'ring lift anchor' })),
+      `${r.year}, ${whole(r.days)} days`, [[percent(r.right), 'morning forecast', 'var(--blue)'], [percent(r.always_up), 'always “up”', 'var(--context)']]),
+      s('text', { x, y: height - 6, 'text-anchor': 'middle' }, band < 38 ? `’${String(r.year).slice(2)}` : String(r.year)));
+    if (r.new && band >= 38) svg.append(s('text', { x, y: y(r.right) - 13, 'text-anchor': 'middle', class: 'value' }, percent(r.right, 0)));
+  });
+  return svg;
+});
+$('years-table').append(table([['Year'], ['Days', 1], ['Forecast right', 1], ['Always “up”', 1], ['Difference', 1]],
+  D.years.map(r => [String(r.year), whole(r.days), percent(r.right), percent(r.always_up), signed(r.difference, 1, '')])));
+
+chart('certainty', width => {
+  const rows = D.certainty, twoLines = width < 560, margin = { top: 26, right: 58, bottom: twoLines ? 44 : 28, left: 44 }, height = 276 + margin.bottom;
+  const { svg, y } = frame(width, height, margin, 'Accuracy by how sure the forecast was', 0, 1, .25, v => percent(v, 0));
+  const band = (width - margin.left - margin.right) / rows.length, bar = Math.min(24, band * .3), floor = height - margin.bottom;
+  const column = (x, v) => `M${x},${floor} V${y(v) + 4} q0,-4 4,-4 H${x + bar - 4} q4,0 4,4 V${floor} Z`;
+  rows.forEach((r, i) => {
+    const x = margin.left + band * (i + .5);
+    svg.append(explain(s('g', { class: 'mark' },
+      s('rect', { x: x - band / 2 + 1, y: margin.top - 4, width: band - 2, height: floor - margin.top + 4, rx: 5, fill: 'transparent', class: 'hit' }),
+      s('path', { d: column(x - bar - 1, r.new.right), fill: 'var(--blue)', class: 'lift anchor' }),
+      s('path', { d: column(x + 1, r.built.right), fill: 'var(--context)', class: 'lift' })),
+      `${r.label} sure`, [[percent(r.new.right), `since 2024 (${whole(r.new.days)} days)`, 'var(--blue)'], [percent(r.built.right), `2012–2023 (${whole(r.built.days)} days)`, 'var(--context)']]),
+      s('text', { x: x - bar / 2 - 1, y: y(r.new.right) - 7, 'text-anchor': 'middle', class: 'value' }, percent(r.new.right, 0)));
+    const label = s('text', { x, y: floor + 18, 'text-anchor': 'middle' });
+    const words = twoLines ? r.label.replace('% to', ' to').split(/ (?=\S+$)/) : [r.label];
+    label.append(...words.map((line, k) => s('tspan', { x, dy: k ? 15 : 0 }, line)));
+    svg.append(label);
+  });
+  svg.append(s('line', { x1: margin.left, x2: width - margin.right, y1: y(.5), y2: y(.5), stroke: 'var(--ink-2)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4', 'pointer-events': 'none' }),
+    s('text', { x: width - margin.right + 6, y: y(.5) + 4 }, 'Coin flip'));
+  return svg;
+});
+const rate = groups => groups.reduce((sum, r) => sum + r.new.right * r.new.days, 0) / groups.reduce((sum, r) => sum + r.new.days, 0);
+$('certainty-answer').textContent = `Since 2024 it got ${percent(rate(D.certainty.slice(2)), 0)} of the days right when it was at least 60% sure, and ${percent(rate(D.certainty.slice(0, 2)), 0)} of the days when it was less sure.`;
+$('certainty-table').append(table([['How sure it was'], ['Days since 2024', 1], ['Right', 1], ['Days 2012–2023', 1], ['Right', 1]],
+  D.certainty.map(r => [r.label, whole(r.new.days), percent(r.new.right), whole(r.built.days), percent(r.built.right)])));
+
+// ---------- trading ----------
+const PERIODS = { '2024 on': 'Since 2024', '2012-2023': '2012–2023' };
+const COSTS = { '0.00%': 'None', '0.05%': '0.05%', '0.15%': '0.15%' };
+const LINES = {
+  'Buy and hold the index': ['var(--context)', 'Hold the index', 'Buy on the first day and keep it'],
+  'Step aside on weak days': ['var(--blue)', 'Step aside', 'Hold the index, but stay out on days it expects a fall'],
+  'Day trade': ['var(--orange)', 'Day trade', 'Trade from open to close when it is at least 60% sure'],
+};
+const chosen = { period: '2024 on', cost: '0.15%' };
+const run = () => D.trading[chosen.period].costs[chosen.cost];
+
+const usual = D.trading['2024 on'].costs['0.15%'].table, held = usual[0].end, best = Math.max(usual[1].end, usual[2].end);
+$('answer').textContent = (best < held
+  ? 'No. Since 2024, both ways of using it ended below simply holding the index, after costs of 0.15% a trade.'
+  : 'On paper, yes: since 2024, one way of using it ended above simply holding the index, after costs of 0.15% a trade.')
+  + ' Most of the move it forecasts is already in the opening price, before anyone can trade on it.';
+
+const drawGrowth = chart('growth', width => {
+  const { dates, lines } = run(), height = 340, margin = { top: 14, right: 52, bottom: 26, left: 48 };
+  const times = dates.map(d => day(d).getTime()), all = Object.values(lines).flat();
+  const step = [10, 20, 50, 100, 200, 500, 1000].find(n => (Math.max(...all) - Math.min(...all)) / n <= 6) ?? 2000;
+  const low = Math.floor(Math.min(...all) / step) * step, high = Math.ceil(Math.max(...all) / step) * step;
+  const { svg, y } = frame(width, height, margin, `What ₹100 would have become, ${PERIODS[chosen.period]}`, low, high, step, v => `₹${whole(v)}`);
+  const x = t => margin.left + (t - times[0]) / (times.at(-1) - times[0]) * (width - margin.left - margin.right);
+
+  const years = day(dates.at(-1)).getFullYear() - day(dates[0]).getFullYear();
+  const every = years > 5 ? (width < 500 ? 4 : 2) : 1;
+  for (let year = day(dates[1]).getFullYear(); year <= day(dates.at(-1)).getFullYear(); year += every) {
+    const at = Math.max(times[0], new Date(year, 0, 1).getTime());
+    svg.append(s('text', { x: x(at), y: height - 6, 'text-anchor': year === day(dates[1]).getFullYear() ? 'start' : 'middle' }, String(year)));
+  }
+
+  const ends = [];
+  for (const [name, [colour]] of Object.entries(LINES)) {
+    svg.append(s('path', { d: 'M' + lines[name].map((v, i) => `${x(times[i]).toFixed(1)},${y(v).toFixed(1)}`).join('L'), fill: 'none', stroke: colour, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    ends.push({ colour, value: lines[name].at(-1), y: y(lines[name].at(-1)) });
+  }
+  ends.sort((a, b) => a.y - b.y).forEach((end, i) => {   // labels keep 16px apart; a thin line leads back to the end of the curve
+    end.label = i ? Math.max(end.y, ends[i - 1].label + 16) : end.y;
+    const right = width - margin.right;
+    if (end.label - end.y > 3) svg.append(s('path', { d: `M${right + 5},${end.y} L${right + 10},${end.label}`, stroke: 'var(--axis)', fill: 'none' }));
+    svg.append(s('circle', { cx: right, cy: end.y, r: 5, fill: end.colour, class: 'ring' }),
+      s('text', { x: right + 13, y: end.label + 4, class: 'value' }, `₹${whole(Math.round(end.value))}`));
+  });
+
+  const hair = s('line', { y1: margin.top, y2: height - margin.bottom, stroke: 'var(--ink-2)', visibility: 'hidden' });
+  const cover = s('rect', { x: margin.left, y: 0, width: width - margin.left - margin.right, height, fill: 'transparent', tabindex: 0, role: 'slider', class: 'mark hit',
+    'aria-label': 'Look up a day with the arrow keys', 'aria-valuemin': 0, 'aria-valuemax': dates.length - 1, 'aria-valuenow': dates.length - 1 });
+  let at = dates.length - 1;
+  const point = i => {
+    at = Math.min(Math.max(i, 0), dates.length - 1);
+    const rows = Object.entries(LINES).map(([name, [colour, label]]) => [`₹${lines[name][at].toFixed(0)}`, label, colour]);
+    build(hair, { x1: x(times[at]), x2: x(times[at]), visibility: 'visible' }, []);
+    build(cover, { 'aria-valuenow': at, 'aria-valuetext': `${written(dates[at])}: ${rows.map(([value, label]) => `${label} ${value}`).join(', ')}` }, []);
+    const box = svg.getBoundingClientRect();
+    showTip(box.left + x(times[at]), box.top + 20, written(dates[at], { day: 'numeric', month: 'short', year: 'numeric' }), rows);
+  };
+  const leave = () => { hair.setAttribute('visibility', 'hidden'); hideTip(); };
+  cover.addEventListener('pointermove', event => {
+    const target = times[0] + (event.clientX - svg.getBoundingClientRect().left - margin.left) / (width - margin.left - margin.right) * (times.at(-1) - times[0]);
+    let i = times.findIndex(t => t >= target);
+    if (i < 0) i = times.length - 1;
+    point(i && target - times[i - 1] < times[i] - target ? i - 1 : i);
+  });
+  cover.addEventListener('pointerleave', leave);
+  cover.addEventListener('focus', () => { if (cover.matches(':focus-visible')) point(at); });
+  cover.addEventListener('blur', leave);
+  cover.addEventListener('keydown', event => {
+    const jump = { ArrowLeft: -1, ArrowRight: 1, PageDown: -20, PageUp: 20, Home: -Infinity, End: Infinity }[event.key];
+    if (jump) { event.preventDefault(); point(at + jump); }
+  });
+  svg.append(hair, cover);
+  return svg;
+});
+$('growth-legend').append(...Object.values(LINES).map(([colour, name]) => h('span', {}, h('i', { class: 'line', style: `background: ${colour}` }), name)));
+
+function showTrading() {
+  const { before_open, after_open, days } = D.trading[chosen.period];
+  $('open').replaceChildren(...[
+    [before_open, 'in the opening price, before you can trade'],
+    [after_open, 'after the open, while you can trade'],
+  ].map(([value, label], i) => h('div', {}, h('strong', {}, signed(value, 2)), h('p', {}, label),
+    h('p', { class: 'quiet small' }, i ? 'What a day trade earned on average, before costs' : `Average move in the forecast’s direction, on the ${whole(days)} days it was at least 60% sure`))));
+  $('growth-table').replaceChildren(table([['Way of using it'], ['₹100 became', 1], ['Worst drop', 1], ['Trades', 1]],
+    run().table.map(r => [[LINES[r.strategy][1], h('small', {}, LINES[r.strategy][2])], `₹${whole(Math.round(r.end))}`, tidy(r.drop), whole(r.trades)])));
+  drawGrowth();
+}
+for (const [id, options, key] of [['choose-period', PERIODS, 'period'], ['choose-cost', COSTS, 'cost']]) {
+  $(id).append(...Object.entries(options).map(([value, name]) => {
+    const input = h('input', { type: 'radio', name: key, value, ...(chosen[key] === value ? { checked: '' } : {}) });
+    input.addEventListener('change', () => { chosen[key] = value; showTrading(); });
+    return h('label', {}, input, name);
+  }));
+}
+showTrading();
+
+// ---------- all models ----------
+const widest = Math.max(...D.models.map(m => Math.abs(m.difference)));
+$('models').append(h('div', { class: 'model head' }, h('span', { class: 'name' }, 'Model'), h('span', { style: 'text-align: center' }, 'Always “up”'), h('span', { class: 'points' }, 'Days in 100'), h('span', {}, 'Verdict')),
+  ...D.models.map(m => {
+    const verdict = Math.abs(m.difference) <= m.margin ? 'Could be luck' : m.difference > 0 ? 'Better' : 'Worse';
+    const colour = { Better: 'better', Worse: 'worse' }[verdict] ?? '';
+    return h('div', { class: m.morning ? 'model best' : 'model' },
+      h('div', { class: 'name' }, m.name, h('small', {}, `${m.about} (script ${m.script})`)),
+      explain(h('div', { class: 'half mark' }, h('i', { class: `${m.difference < 0 ? 'below' : 'above'} ${colour} lift anchor`, style: `width: ${Math.abs(m.difference) / widest * 50}%` })),
+        `${m.name}, ${whole(m.days)} days`, [[percent(m.right), 'right', colour ? `var(--${colour === 'better' ? 'blue' : 'red'})` : 'var(--context)'], [percent(m.always_up), 'always “up” on the same days', 'var(--axis)']]),
+      h('span', { class: 'points' }, signed(m.difference, 1, '')), h('span', { class: 'verdict-word small' }, verdict));
+  }));
+$('models-table').append(table([['Model'], ['Days', 1], ['Right', 1], ['Always “up”', 1], ['Difference', 1], ['Margin of error', 1]],
+  D.models.map(m => [m.name, whole(m.days), percent(m.right), percent(m.always_up), signed(m.difference, 1, ''), `±${(m.margin * 100).toFixed(1)}`])));
+$('signal-table').append(table([['Idea'], ['Result', 1], ['Worst drop', 1], ['Trades', 1]],
+  D.signal_trading.map(r => [[r.idea, ...(r.script ? [h('small', {}, `Script ${r.script}`)] : [])], tidy(r.result), tidy(r.drop), whole(r.trades)])));
+</script>
+</body>
+</html>
